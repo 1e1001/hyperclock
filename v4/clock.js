@@ -291,7 +291,7 @@ function WaveSpan({x, y, w, h, align}, color, zone, decimal = false) {
 	};
 }
 // Basic values
-// TODO: consider consolidating these into a single "generic format" span w/ automatically determined format width
+// TODO: replace with a "generic format" span that takes these date descriptors (include in smart date obj?) - v5 probably
 YearSpan = generic_date_span("date.year", 4);
 MonthSpan = generic_date_span("date.month", 2);
 DaySpan = generic_date_span("date.day", 2);
