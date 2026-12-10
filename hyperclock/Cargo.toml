@@ -1,0 +1,45 @@
+[package]
+name = "hyperclock"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies.bytemuck]
+version = "1.25.2"
+features = ["derive"]
+
+[dependencies.glfw]
+version = "0.63.0"
+default-features = false
+features = ["log", "wayland", "prebuilt-libs"]
+
+[dependencies.mlua]
+version = "0.12.3"
+features = ["lua55"]
+
+[dependencies.euclid]
+version = "0.22.14"
+
+[dependencies.multiline-logger]
+version = "0.2.1"
+features = ["backtrace"]
+
+[dependencies.glad-gl]
+path = "../glad-gl/"
+
+[dependencies.mlua-chunk2]
+path = "../mlua-chunk2/"
+
+[dependencies.guillotiere]
+version = "0.7.0"
+
+[dependencies.parley]
+version = "0.14.0"
+
+[dependencies.swash]
+version = "0.2.10"
+
+[dependencies.hashbrown]
+version = "0.17.1"
+
+[lints]
+workspace = true

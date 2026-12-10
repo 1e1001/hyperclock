@@ -45,12 +45,7 @@ struct Args {
 #[inline(never)]
 fn frame_sum(frame: &[u8]) -> u32 {
 	// only get the two Y's from YUYV video
-	frame
-		.as_chunks::<2>()
-		.0
-		.iter()
-		.map(|&[y, _]| u32::from(y))
-		.sum::<u32>()
+	frame.as_chunks::<2>().0.iter().map(|&[y, _]| u32::from(y)).sum::<u32>()
 }
 
 const SECOND: Duration = Duration::from_secs(1);
@@ -106,13 +101,9 @@ fn main() {
 				prev_status = false;
 				sleep(SECOND);
 				continue;
-			}
+			},
 		};
-		let time = meta
-			.timestamp
-			.sec
-			.wrapping_mul(1_000_000)
-			.wrapping_add(meta.timestamp.usec);
+		let time = meta.timestamp.sec.wrapping_mul(1_000_000).wrapping_add(meta.timestamp.usec);
 		// if the frame ever has more than 2²⁴ pixels, this won't work
 		let sum = frame_sum(frame);
 		let light = sum as f32 / sum_max;
@@ -125,6 +116,7 @@ fn main() {
 			.round() as usize;
 		if let Err(err) = write!(backlight, "{mapped_light}") {
 			println!("Write error: {err}");
+			prev_status = false;
 			sleep(SECOND);
 			continue;
 		}
@@ -134,7 +126,8 @@ fn main() {
 			print!("\x1b[A\x1b[K");
 		}
 		println!(
-			"{dt:6}µs, raw={light:.4} ({sum}/{sum_max}), mapped={mapped_pct:.4} ({mapped_light}/{screen_max})"
+			"{dt:6}µs, raw={light:.4} ({sum}/{sum_max}), mapped={mapped_pct:.4} \
+			 ({mapped_light}/{screen_max})"
 		);
 		prev_status = true;
 	}
