@@ -1,68 +1,29 @@
 #![expect(
-	clippy::semicolon_outside_block,
 	clippy::multiple_unsafe_ops_per_block,
 	clippy::undocumented_unsafe_blocks,
 	reason = "opengl"
 )]
-use std::any::{Any, TypeId};
-use std::borrow::Cow;
-use std::ffi::{c_int, c_void};
-use std::hash::Hash;
-use std::ptr::null;
-use std::time::{Duration, Instant};
 
-use bytemuck::NoUninit;
-use euclid::default::{Box2D, Point2D, Rotation2D, Size2D, Transform2D, Vector2D, Vector3D};
+use std::ffi::c_void;
+use std::num::NonZeroU32;
+
+use euclid::default::Rotation2D;
 use glad_gl::gl;
-use glfw::{Context, WindowEvent};
-use guillotiere::{AllocId, AtlasAllocator, euclid};
-use hashbrown::HashMap;
+use glutin::config::{ConfigTemplateBuilder, GlConfig};
+use glutin::context::{
+	ContextApi, ContextAttributesBuilder, NotCurrentGlContext, PossiblyCurrentContext,
+};
+use glutin::display::{GetGlDisplay, GlDisplay};
+use glutin::surface::{GlSurface, Surface, SwapInterval, WindowSurface};
+use glutin_winit::{DisplayBuilder, GlWindow};
 use mlua::ObjectLike;
-use mlua_chunk2::chunk;
-
-//#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-//struct ImageKey {
-//	r#type: TypeId,
-//	bytes: Vec<u8>,
-//}
-
-//impl ImageKey {
-//	fn new(key: impl Any + NoUninit) -> Self {
-//		Self { r#type: key.type_id(), bytes: bytemuck::bytes_of(&key).to_vec() }
-//	}
-
-//	fn from_bytes<T: ?Sized + Any>(bytes: impl Into<Vec<u8>>) -> Self {
-//		Self { r#type: TypeId::of::<T>(), bytes: bytes.into() }
-//	}
-//}
-
-//#[derive(Debug, Clone, Copy)]
-//struct Image {
-//	rect: Box2D<i32>,
-//}
-
-//impl Image {
-//	pub fn size(&self) -> Size2D<i32> { self.rect.size() }
-//}
-
-//struct ImageData<'data> {
-//	size: Size2D<i32>,
-//	pixel: u32,
-//	color: u32,
-//	bytes: Cow<'data, [u8]>,
-//}
-
-//impl<'data> ImageData<'data> {
-//	pub fn new(
-//		size: Size2D<i32>,
-//		pixel: u32,
-//		color: u32,
-//		bytes: impl Into<Cow<'data, [u8]>>,
-//	) -> Self {
-//		let bytes = bytes.into();
-//		Self { size, pixel, color, bytes }
-//	}
-//}
+use winit::application::ApplicationHandler;
+use winit::dpi::PhysicalSize;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::platform::wayland::WindowAttributesExtWayland;
+use winit::raw_window_handle::HasWindowHandle;
+use winit::window::{Window, WindowId};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Zeroable, bytemuck::Pod)]
@@ -75,152 +36,6 @@ struct Vertex {
 impl Default for Vertex {
 	fn default() -> Self { Self { uv: [-1.0; 2], rgba: [255; 4], xy: [0.0; 2], z: 0.0 } }
 }
-
-//#[derive(Clone, Copy)]
-//pub struct DrawRect {
-//	// (x, y, u, v, r, g, b, a)
-//	data: [Vertex; 4],
-//}
-
-//impl DrawRect {
-//	fn new(rect: Box2D<f32>) -> Self {
-//		Self {
-//			data: [[rect.min.x, rect.min.y], [rect.max.x, rect.min.y], [rect.max.x, rect.max.y], [
-//				rect.min.x, rect.max.y,
-//			]]
-//			.map(|pos| Vertex { uv: [0., 0.], color: [255; 4], pos, zero: 0.0 }),
-//		}
-//	}
-
-//	fn image(mut self, image: Image) -> Self {
-//		self.data[0].uv = [image.rect.min.x as f32, image.rect.min.y as f32];
-//		self.data[1].uv = [image.rect.max.x as f32, image.rect.min.y as f32];
-//		self.data[2].uv = [image.rect.max.x as f32, image.rect.max.y as f32];
-//		self.data[3].uv = [image.rect.min.x as f32, image.rect.max.y as f32];
-//		self
-//	}
-
-//	fn transform(mut self, transform: Transform2D<f32>) -> Self {
-//		for vertex in &mut self.data {
-//			vertex.pos = transform.transform_point(Point2D::from(vertex.pos)).into();
-//		}
-//		self
-//	}
-
-//	fn color(mut self, raw: [u8; 4]) -> Self {
-//		for vertex in &mut self.data {
-//			vertex.color = raw;
-//		}
-//		self
-//	}
-//}
-
-//pub struct DrawContext {
-//	buffer: Vec<Vertex>,
-//	screen: Size2D<f32>,
-//	texture_size: i32,
-//	allocator: AtlasAllocator,
-//	images: HashMap<ImageKey, (u32, AllocId, Image)>,
-//}
-
-//const MAX_AGE: u32 = 64;
-
-//#[derive(Clone, Copy, bytemuck::NoUninit)]
-//#[repr(C)]
-//struct WhitePixel;
-
-//impl DrawContext {
-//	fn start(&mut self, screen: Size2D<i32>) {
-//		self.screen = Size2D::new(screen.width as f32, screen.height as f32);
-//		self.buffer.clear();
-//		self.images.retain(|_, (age, alloc, _)| {
-//			*age += 1;
-//			if *age >= MAX_AGE {
-//				self.allocator.deallocate(*alloc);
-//				false
-//			} else {
-//				true
-//			}
-//		});
-//	}
-
-//	// TODO: all of this can be done with gl matrices
-//	//fn point(&mut self, pos: Point2D<f32>, uv: Point2D<i32>, color: Vector4D<f32>) {
-//	//	// 0 to screen.width → -1 to 1 / 1 to -1
-//	//	let pos = Point2D::new(
-//	//		(pos.x / self.screen.width) * 2.0 - 1.0,
-//	//		(pos.y / self.screen.height) * -2.0 + 1.0,
-//	//	);
-//	//	// 0 to texture_size → 0 to 1
-//	//	let tz = self.texture_size as f32;
-//	//	let uv = Point2D::new(uv.x as f32 / tz, uv.y as f32 / tz);
-//	//	self.buffer.push([pos.x, pos.y, uv.x, uv.y, color.x, color.y, color.z, color.w]);
-//	//}
-
-//	pub fn image<'data>(
-//		&mut self,
-//		key: ImageKey,
-//		data: impl FnOnce() -> ImageData<'data>,
-//	) -> Image {
-//		// TODO: 1 pixel right/bottom padding
-//		let entry = self.images.entry(key).or_insert_with(|| {
-//			let data = data();
-//			// TODO: if allocation fails, grow and try again (actually it does need two textures to do right?)
-//			let space = self.allocator.allocate(data.size).expect("image full!");
-//			let rect = space.rectangle;
-//			let bytes_per_pixel = match data.pixel {
-//				gl::LUMINANCE => 1,
-//				gl::RGBA => 4,
-//				pixel => unimplemented!("pixel format {pixel:?}"),
-//			} * match data.color {
-//				gl::UNSIGNED_BYTE => 1,
-//				gl::FLOAT => 4,
-//				color => unimplemented!("color type {color:?}"),
-//			};
-//			assert_eq!(
-//				rect.area() as usize * bytes_per_pixel,
-//				data.bytes.len(),
-//				"data length mismatch"
-//			);
-//			unsafe {
-//				gl::TexSubImage2D(
-//					gl::TEXTURE_2D,
-//					0,
-//					rect.min.x,
-//					rect.min.y,
-//					rect.width(),
-//					rect.height(),
-//					data.pixel,
-//					data.color,
-//					data.bytes.as_ptr().cast(),
-//				);
-//			}
-//			(0, space.id, Image { rect })
-//		});
-//		entry.0 = 0;
-//		entry.2
-//	}
-
-//	pub fn white(&mut self) -> Image {
-//		// TODO: white image needs to be 3x3 for scaling artifacts?
-//		self.image(ImageKey::new(WhitePixel), || {
-//			ImageData::new(Size2D::splat(1), gl::LUMINANCE, gl::UNSIGNED_BYTE, &[255])
-//		})
-//	}
-
-//	pub fn rect(&mut self, rect: DrawRect) { self.buffer.extend_from_slice(&rect.data); }
-
-//	//// TODO: i also need to be able to render rects with rotations
-//	//// some kind of attribute system would be best for this? (e.g. struct DrawRect with Default)
-//	//pub fn rect_color(&mut self, rect: Box2D<f32>, color: Vector4D<f32>) {
-//	//	let image = ;
-//	//	self.point(Point2D::new(rect.min.x, rect.min.y), Point2D::new(0, 0), color);
-//	//	self.point(Point2D::new(rect.max.x, rect.min.y), Point2D::new(1, 0), color);
-//	//	self.point(Point2D::new(rect.max.x, rect.max.y), Point2D::new(1, 1), color);
-//	//	self.point(Point2D::new(rect.min.x, rect.max.y), Point2D::new(0, 1), color);
-//	//}
-//}
-
 extern "system" fn on_debug_message(
 	source: u32,
 	r#type: u32,
@@ -261,7 +76,6 @@ extern "system" fn on_debug_message(
 	});
 	println!("GL[s={source} t={type} l={severity} i={id}] {message}");
 }
-
 // reimplement in lua? just some way around the inconvenience of copying data
 pub struct RenderRect {
 	data: [Vertex; 4],
@@ -464,25 +278,100 @@ pub fn load(lua: &mlua::Lua) -> mlua::Result<()> {
 	Ok(())
 }
 
-pub fn run(callback: mlua::Function) {
-	unsafe fn string_hint(hint: c_int, value: Option<&str>) {
-		let value = value.unwrap_or_default();
-		unsafe { glfw::with_c_str(value, |value| glfw::ffi::glfwWindowHintString(hint, value)) }
+struct App {
+	callback: mlua::Function,
+	window: Window,
+	gl_surface: Surface<WindowSurface>,
+	gl_context: PossiblyCurrentContext,
+}
+impl ApplicationHandler for App {
+	fn window_event(
+		&mut self,
+		event_loop: &ActiveEventLoop,
+		_window_id: WindowId,
+		event: WindowEvent,
+	) {
+		match event {
+			WindowEvent::CloseRequested => {
+				event_loop.exit();
+			},
+			WindowEvent::Resized(size) => unsafe {
+				gl::Viewport(0, 0, size.width as i32, size.height as i32);
+				gl::MatrixMode(gl::MODELVIEW);
+				gl::LoadIdentity();
+				gl::Translatef(-1.0, 1.0, 0.0);
+				gl::Scalef(2.0 / size.width as f32, -2.0 / size.height as f32, 1.0);
+			},
+			WindowEvent::RedrawRequested => {
+				match self
+					.callback
+					.call::<mlua::AnyUserData>(())
+					.and_then(|data| data.borrow::<RenderList>())
+				{
+					Ok(list) => unsafe {
+						let data = bytemuck::cast_slice::<_, u8>(&list.data);
+						gl::Clear(gl::COLOR_BUFFER_BIT);
+						gl::BufferData(
+							gl::ARRAY_BUFFER,
+							data.len() as isize,
+							data.as_ptr().cast(),
+							gl::DYNAMIC_DRAW,
+						);
+						gl::DrawArrays(gl::QUADS, 0, list.data.len() as i32 * 4);
+					},
+					Err(error) => {
+						println!("Error: {error}");
+					},
+				}
+				self.gl_surface.swap_buffers(&self.gl_context).unwrap();
+				self.window.request_redraw();
+			},
+			_ => (),
+		}
 	}
-	let mut glfw = glfw::init(glfw::fail_on_errors).unwrap();
 
-	glfw.window_hint(glfw::WindowHint::ContextVersion(2, 1));
-	unsafe { string_hint(glfw::ffi::GLFW_WAYLAND_APP_ID, Some("hyperclock")) };
-	let (mut window, events) =
-		glfw.create_window(1280, 800, "hyperclock", glfw::WindowMode::Windowed).unwrap();
+	fn resumed(&mut self, _event_loop: &winit::event_loop::ActiveEventLoop) {}
+}
 
-	// use _polling functions to get raw input
-	window.set_key_polling(true);
-	window.make_current();
+pub fn run(callback: mlua::Function) {
+	// window creation
+	let event_loop = EventLoop::builder().build().unwrap();
+	let window_builder = Window::default_attributes()
+		.with_title("hyperclock")
+		.with_name("hyperclock", "")
+		.with_inner_size(PhysicalSize::new(1280, 800));
+	let template = ConfigTemplateBuilder::new();
+	let display_builder = DisplayBuilder::new().with_window_attributes(Some(window_builder));
+	let (window, gl_config) = display_builder
+		.build(&event_loop, template, |configs| {
+			configs
+				.reduce(
+					|best, config| {
+						if config.num_samples() > best.num_samples() { config } else { best }
+					},
+				)
+				.unwrap()
+		})
+		.unwrap();
+	let raw_window_handle =
+		window.as_ref().and_then(|window| window.window_handle().map(Into::into).ok());
+	let gl_display = gl_config.display();
+	let context_attributes = ContextAttributesBuilder::new()
+		.with_context_api(ContextApi::OpenGl(Some(glutin::context::Version::new(2, 1))))
+		.build(raw_window_handle);
+	let not_current_gl_context =
+		unsafe { gl_display.create_context(&gl_config, &context_attributes) }.unwrap();
+	let window = window.unwrap();
+	let attrs = window.build_surface_attributes(Default::default()).unwrap();
+	let gl_surface = unsafe { gl_display.create_window_surface(&gl_config, &attrs) }.unwrap();
+	let gl_context = not_current_gl_context.make_current(&gl_surface).unwrap();
+	gl::load(|s| gl_display.get_proc_address(s));
+	gl_surface
+		.set_swap_interval(&gl_context, SwapInterval::Wait(NonZeroU32::new(1).unwrap()))
+		.unwrap();
 
-	gl::load(|e| glfw.get_proc_address_raw(e).unwrap() as *const c_void);
-	glfw.set_swap_interval(glfw::SwapInterval::Sync(1));
-
+	// GL init
+	// TODO: according to spec i may not need to Gen these (do they conflict?)
 	let mut vbo = 0;
 	let mut texture = 0;
 	let texture_size = 4096;
@@ -512,138 +401,8 @@ pub fn run(callback: mlua::Function) {
 			0 as *const _,
 		);
 		gl::Enable(gl::TEXTURE_2D);
-		gl::InterleavedArrays(gl::T2F_C4UB_V3F, 0, null());
+		gl::InterleavedArrays(gl::T2F_C4UB_V3F, 0, 0 as *const _);
 	};
 
-	//let mut dc = DrawContext {
-	//	buffer: Vec::new(),
-	//	screen: Size2D::default(),
-	//	texture_size,
-	//	allocator: AtlasAllocator::new(Size2D::splat(texture_size)),
-	//	images: HashMap::default(),
-	//};
-
-	//window.set_cursor_mode(glfw::CursorMode::Disabled);
-
-	//let mut atlas_pos = Point2D::new(0.0, 0.0);
-	//let mut atlas_size = 256.0;
-	//let mut prev_cursor_pos = Point2D::new(0.0, 0.0);
-	//let mut next_second = Instant::now() + Duration::from_secs(1);
-	//let mut frames = 0_usize;
-	while !window.should_close() {
-		glfw.poll_events();
-		for (_, event) in glfw::flush_messages(&events) {
-			match dbg!(event) {
-				//glfw::WindowEvent::Key(glfw::Key::Minus, _, glfw::Action::Press, _) => {
-				//	atlas_size /= 2.0;
-				//},
-				//glfw::WindowEvent::Key(glfw::Key::Equal, _, glfw::Action::Press, _) => {
-				//	atlas_size *= 2.0;
-				//},
-				_ => {},
-			}
-		}
-		//if Instant::now() >= next_second {
-		//	next_second += Duration::from_secs(1);
-		//	println!("fps {frames}");
-		//	frames = 0;
-		//}
-		//frames += 1;
-		//let (mx, my) = window.get_cursor_pos();
-		//let pos = Point2D::new(mx as f32, my as f32);
-		//if window.get_mouse_button(glfw::MouseButtonLeft) == glfw::Action::Press {
-		//	atlas_pos += pos - prev_cursor_pos;
-		//}
-		//prev_cursor_pos = pos;
-
-		let (w, h) = window.get_size();
-		unsafe {
-			gl::Viewport(0, 0, w, h);
-			gl::MatrixMode(gl::MODELVIEW);
-			gl::LoadIdentity();
-			gl::Translatef(-1.0, 1.0, 0.0);
-			gl::Scalef(2.0 / w as f32, -2.0 / h as f32, 1.0);
-		}
-		//dc.start(Size2D::new(w, h));
-		// TODO: do drawing here
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(Point2D::new(100.0, 0.0), Size2D::new(128.0, 88.0)),
-		//	Vector3D::new(0.0, 1.0, 0.0),
-		//);
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(Point2D::new(0.0, 0.0), Size2D::new(128.0, 48.0)),
-		//	Vector3D::new(1.0, 0.0, 0.0),
-		//);
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(Point2D::new(64.0, 64.0), Size2D::new(128.0, 128.0)),
-		//	Vector3D::new(1.0, 1.0, 1.0),
-		//);
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(Point2D::new(0.0, 100.0), Size2D::new(68.0, 128.0)),
-		//	Vector3D::new(0.0, 0.0, 1.0),
-		//);
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(Point2D::new(140.0, 160.0), Size2D::new(116.0, 96.0)),
-		//	Vector3D::new(1.0, 0.0, 1.0),
-		//);
-
-		//dc.rect_color(
-		//	Box2D::from_origin_and_size(atlas_pos, Size2D::splat(8.0 + atlas_size)),
-		//	Vector3D::one(),
-		//);
-		//dc.point(atlas_pos + Size2D::new(4.0, 4.0), Point2D::new(0, 0), Vector3D::one());
-		//dc.point(
-		//	atlas_pos + Size2D::new(4.0 + atlas_size, 4.0),
-		//	Point2D::new(texture_size, 0),
-		//	Vector3D::one(),
-		//);
-		//dc.point(
-		//	atlas_pos + Size2D::new(4.0 + atlas_size, 4.0 + atlas_size),
-		//	Point2D::new(texture_size, texture_size),
-		//	Vector3D::one(),
-		//);
-		//dc.point(
-		//	atlas_pos + Size2D::new(4.0, 4.0 + atlas_size),
-		//	Point2D::new(0, texture_size),
-		//	Vector3D::one(),
-		//);
-		//const COLOR_PALETTE: &[Vector3D<f32>] = &[
-		//	Vector3D::new(0.5, 0.0, 0.0),
-		//	Vector3D::new(0.0, 0.5, 0.0),
-		//	Vector3D::new(0.0, 0.0, 0.5),
-		//];
-		//let mut rects = Vec::new();
-		//dc.allocator.for_each_free_rectangle(|rect| {
-		//	rects.push(*rect);
-		//});
-		//for (rect, color) in rects.into_iter().zip(COLOR_PALETTE.iter().cycle()) {
-		//	let scale = atlas_size / dc.texture_size as f32;
-		//	dc.rect_color(
-		//		rect.cast::<f32>()
-		//			.scale(scale, scale)
-		//			.translate((atlas_pos + Size2D::splat(4.0)).to_vector()),
-		//		*color,
-		//	);
-		//}
-
-		//println!("{:?}", dc.buffer);
-		match callback.call::<mlua::AnyUserData>(()).and_then(|data| data.borrow::<RenderList>()) {
-			Ok(list) => unsafe {
-				let data = bytemuck::cast_slice::<_, u8>(&list.data);
-				gl::Clear(gl::COLOR_BUFFER_BIT);
-				gl::BufferData(
-					gl::ARRAY_BUFFER,
-					data.len() as isize,
-					data.as_ptr().cast(),
-					gl::DYNAMIC_DRAW,
-				);
-				gl::DrawArrays(gl::QUADS, 0, list.data.len() as i32 * 4);
-			},
-			Err(error) => {
-				println!("Error: {error}");
-			},
-		}
-
-		window.swap_buffers();
-	}
+	_ = event_loop.run_app(&mut App { callback, window, gl_surface, gl_context });
 }

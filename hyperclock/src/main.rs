@@ -220,7 +220,6 @@ lifecycle:
 */
 
 use mlua::Lua;
-use mlua_chunk2::chunk;
 
 mod render;
 mod wm;
@@ -229,19 +228,21 @@ fn main() {
 	let lua = Lua::new();
 	render::load(&lua).unwrap();
 	let callback = lua
-		.load(chunk! {
-			print(_VERSION)
-			function set(...)
-				local result = {}
-				local packed = table.pack(...)
-				for i = 1, #packed.n do
-					result[packed[i]] = true
-				end
-				return result
-			end
-			package.path = "script/?.lua"
-			return require "main"
-		})
+		.load(
+			r#"
+print(_VERSION)
+function set(...)
+	local result = {}
+	local packed = table.pack(...)
+	for i = 1, #packed.n do
+		result[packed[i]] = true
+	end
+	return result
+end
+package.path = "script/?.lua"
+return require "main"
+		"#,
+		)
 		.eval::<mlua::Function>()
 		.unwrap();
 
