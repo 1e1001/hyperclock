@@ -336,12 +336,13 @@ impl ApplicationHandler for App {
 pub fn run(callback: mlua::Function) {
 	// window creation
 	let event_loop = EventLoop::builder().build().unwrap();
-	let mut window_builder =
-		Window::default_attributes().with_title("hyperclock").with_name("hyperclock", "");
+	// TODO: auto-detect size?
+	let mut window_builder = Window::default_attributes()
+		.with_title("hyperclock")
+		.with_name("hyperclock", "")
+		.with_inner_size(PhysicalSize::new(1280, 800));
 	if std::env::args().find(|item| item == "big").is_some() {
 		window_builder.fullscreen = Some(Fullscreen::Borderless(None));
-	} else {
-		window_builder.inner_size = Some(PhysicalSize::new(1280, 800).into());
 	}
 	let template = ConfigTemplateBuilder::new();
 	let display_builder = DisplayBuilder::new().with_window_attributes(Some(window_builder));
