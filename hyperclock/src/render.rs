@@ -347,14 +347,7 @@ pub fn run(callback: mlua::Function) {
 	let template = ConfigTemplateBuilder::new();
 	let display_builder = DisplayBuilder::new().with_window_attributes(Some(window_builder));
 	let (window, gl_config) = display_builder
-		.build(&event_loop, template, |configs| {
-			configs
-				.reduce(|best, config| {
-					println!("display config {:?}", config.num_samples());
-					if config.num_samples() > best.num_samples() { config } else { best }
-				})
-				.unwrap()
-		})
+		.build(&event_loop, template, |mut configs| configs.next().unwrap())
 		.unwrap();
 	let raw_window_handle =
 		window.as_ref().and_then(|window| window.window_handle().map(Into::into).ok());
@@ -392,7 +385,10 @@ pub fn run(callback: mlua::Function) {
 		gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, gl::CLAMP_TO_BORDER as i32);
 		gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, gl::CLAMP_TO_BORDER as i32);
 		gl::TexParameterfv(gl::TEXTURE_2D, gl::TEXTURE_BORDER_COLOR, [1.0; 4].as_ptr());
-		gl::Enable(gl::MULTISAMPLE);
+		// no AA on target
+		gl::Disable(gl::MULTISAMPLE);
+		gl::Enable(gl::BLEND);
+		gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA);
 		gl::TexImage2D(
 			gl::TEXTURE_2D,
 			0,
