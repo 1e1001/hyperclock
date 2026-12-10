@@ -34,6 +34,8 @@ version = "0.7.0"
 
 [dependencies.parley]
 version = "0.14.0"
+default-features = false
+features = ["std"]
 
 [dependencies.swash]
 version = "0.2.10"

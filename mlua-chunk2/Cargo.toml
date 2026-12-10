@@ -11,3 +11,6 @@ version = "1.0"
 
 [dependencies.hashbrown]
 version = "0.17.2"
+
+[lints]
+workspace = true
