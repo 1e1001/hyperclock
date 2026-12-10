@@ -296,8 +296,8 @@ impl ApplicationHandler for App {
 				event_loop.exit();
 			},
 			WindowEvent::Resized(size) => unsafe {
-				gl::Viewport(0, 0, size.width as i32, size.height as i32);
-				gl::MatrixMode(gl::MODELVIEW);
+				// no clue why this one breaks it
+				//gl::Viewport(0, 0, size.width as i32, size.height as i32);
 				gl::LoadIdentity();
 				gl::Translatef(-1.0, 1.0, 0.0);
 				gl::Scalef(2.0 / size.width as f32, -2.0 / size.height as f32, 1.0);
@@ -362,6 +362,7 @@ pub fn run(callback: mlua::Function) {
 	let not_current_gl_context =
 		unsafe { gl_display.create_context(&gl_config, &context_attributes) }.unwrap();
 	let window = window.unwrap();
+	dbg!(window.available_monitors().map(|monitor| monitor.size()).collect::<Vec<_>>());
 	let attrs = window.build_surface_attributes(Default::default()).unwrap();
 	let gl_surface = unsafe { gl_display.create_window_surface(&gl_config, &attrs) }.unwrap();
 	let gl_context = not_current_gl_context.make_current(&gl_surface).unwrap();
@@ -402,6 +403,7 @@ pub fn run(callback: mlua::Function) {
 		);
 		gl::Enable(gl::TEXTURE_2D);
 		gl::InterleavedArrays(gl::T2F_C4UB_V3F, 0, 0 as *const _);
+		gl::MatrixMode(gl::MODELVIEW);
 	};
 
 	_ = event_loop.run_app(&mut App { callback, window, gl_surface, gl_context });
