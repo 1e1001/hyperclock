@@ -10,7 +10,7 @@ features = ["derive"]
 [dependencies.glfw]
 version = "0.63.0"
 default-features = false
-features = ["log", "wayland", "prebuilt-libs"]
+features = ["log", "wayland", "dynamic-link"]
 
 [dependencies.mlua]
 version = "0.12.3"
