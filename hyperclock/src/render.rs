@@ -23,7 +23,7 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::platform::wayland::WindowAttributesExtWayland;
 use winit::raw_window_handle::HasWindowHandle;
-use winit::window::{Window, WindowId};
+use winit::window::{Fullscreen, Window, WindowId};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Zeroable, bytemuck::Pod)]
@@ -336,10 +336,13 @@ impl ApplicationHandler for App {
 pub fn run(callback: mlua::Function) {
 	// window creation
 	let event_loop = EventLoop::builder().build().unwrap();
-	let window_builder = Window::default_attributes()
-		.with_title("hyperclock")
-		.with_name("hyperclock", "")
-		.with_inner_size(PhysicalSize::new(1280, 800));
+	let mut window_builder =
+		Window::default_attributes().with_title("hyperclock").with_name("hyperclock", "");
+	if std::env::args().find(|item| item == "big").is_some() {
+		window_builder.fullscreen = Some(Fullscreen::Borderless(None));
+	} else {
+		window_builder.inner_size = Some(PhysicalSize::new(1280, 800).into());
+	}
 	let template = ConfigTemplateBuilder::new();
 	let display_builder = DisplayBuilder::new().with_window_attributes(Some(window_builder));
 	let (window, gl_config) = display_builder
@@ -362,7 +365,6 @@ pub fn run(callback: mlua::Function) {
 	let not_current_gl_context =
 		unsafe { gl_display.create_context(&gl_config, &context_attributes) }.unwrap();
 	let window = window.unwrap();
-	dbg!(window.available_monitors().map(|monitor| monitor.size()).collect::<Vec<_>>());
 	let attrs = window.build_surface_attributes(Default::default()).unwrap();
 	let gl_surface = unsafe { gl_display.create_window_surface(&gl_config, &attrs) }.unwrap();
 	let gl_context = not_current_gl_context.make_current(&gl_surface).unwrap();
