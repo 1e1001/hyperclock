@@ -222,28 +222,17 @@ lifecycle:
 use mlua::Lua;
 
 mod render;
+mod system;
 
 fn main() {
 	let lua = Lua::new();
 	render::load(&lua).unwrap();
+	let system = system::load(&lua).unwrap();
 	let callback = lua
-		.load(
-			r#"
-print(_VERSION)
-function set(...)
-	local result = {}
-	local packed = table.pack(...)
-	for i = 1, #packed.n do
-		result[packed[i]] = true
-	end
-	return result
-end
-package.path = "script/?.lua"
-return require "main"
-		"#,
-		)
+		// TODO: give it a fancy name
+		.load(include_str!("init.lua"))
 		.eval::<mlua::Function>()
 		.unwrap();
 
-	render::run(callback);
+	render::run(system, callback);
 }

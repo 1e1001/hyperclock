@@ -9,7 +9,7 @@ use std::num::NonZeroU32;
 
 use euclid::default::Rotation2D;
 use glad_gl::gl;
-use glutin::config::{ConfigTemplateBuilder, GlConfig};
+use glutin::config::ConfigTemplateBuilder;
 use glutin::context::{
 	ContextApi, ContextAttributesBuilder, NotCurrentGlContext, PossiblyCurrentContext,
 };
@@ -279,10 +279,18 @@ pub fn load(lua: &mlua::Lua) -> mlua::Result<()> {
 }
 
 struct App {
+	system: mlua::AnyUserData,
 	callback: mlua::Function,
 	window: Window,
+	size: PhysicalSize<u32>,
 	gl_surface: Surface<WindowSurface>,
 	gl_context: PossiblyCurrentContext,
+}
+impl App {
+	fn try_frame(&self) -> mlua::Result<mlua::UserDataRef<RenderList>> {
+		self.system.call_method::<()>("_tick", (self.size.width, self.size.height))?;
+		self.callback.call::<mlua::AnyUserData>(())?.borrow()
+	}
 }
 impl ApplicationHandler for App {
 	fn window_event(
@@ -301,13 +309,10 @@ impl ApplicationHandler for App {
 				gl::LoadIdentity();
 				gl::Translatef(-1.0, 1.0, 0.0);
 				gl::Scalef(2.0 / size.width as f32, -2.0 / size.height as f32, 1.0);
+				self.size = size;
 			},
 			WindowEvent::RedrawRequested => {
-				match self
-					.callback
-					.call::<mlua::AnyUserData>(())
-					.and_then(|data| data.borrow::<RenderList>())
-				{
+				match self.try_frame() {
 					Ok(list) => unsafe {
 						let data = bytemuck::cast_slice::<_, u8>(&list.data);
 						gl::Clear(gl::COLOR_BUFFER_BIT);
@@ -333,7 +338,7 @@ impl ApplicationHandler for App {
 	fn resumed(&mut self, _event_loop: &winit::event_loop::ActiveEventLoop) {}
 }
 
-pub fn run(callback: mlua::Function) {
+pub fn run(system: mlua::AnyUserData, callback: mlua::Function) {
 	// window creation
 	let event_loop = EventLoop::builder().build().unwrap();
 	// TODO: auto-detect size or use exclusive fullscreen
@@ -405,5 +410,12 @@ pub fn run(callback: mlua::Function) {
 		gl::MatrixMode(gl::MODELVIEW);
 	};
 
-	_ = event_loop.run_app(&mut App { callback, window, gl_surface, gl_context });
+	_ = event_loop.run_app(&mut App {
+		system,
+		callback,
+		window,
+		gl_surface,
+		gl_context,
+		size: PhysicalSize::new(1280, 800),
+	});
 }
