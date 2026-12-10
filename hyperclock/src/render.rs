@@ -336,7 +336,7 @@ impl ApplicationHandler for App {
 pub fn run(callback: mlua::Function) {
 	// window creation
 	let event_loop = EventLoop::builder().build().unwrap();
-	// TODO: auto-detect size?
+	// TODO: auto-detect size or use exclusive fullscreen
 	let mut window_builder = Window::default_attributes()
 		.with_title("hyperclock")
 		.with_name("hyperclock", "")
@@ -392,6 +392,7 @@ pub fn run(callback: mlua::Function) {
 		gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, gl::CLAMP_TO_BORDER as i32);
 		gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, gl::CLAMP_TO_BORDER as i32);
 		gl::TexParameterfv(gl::TEXTURE_2D, gl::TEXTURE_BORDER_COLOR, [1.0; 4].as_ptr());
+		gl::Enable(gl::MULTISAMPLE);
 		gl::TexImage2D(
 			gl::TEXTURE_2D,
 			0,
