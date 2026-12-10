@@ -222,7 +222,6 @@ lifecycle:
 use mlua::Lua;
 
 mod render;
-mod wm;
 
 fn main() {
 	let lua = Lua::new();

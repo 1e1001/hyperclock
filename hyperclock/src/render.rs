@@ -348,11 +348,10 @@ pub fn run(callback: mlua::Function) {
 	let (window, gl_config) = display_builder
 		.build(&event_loop, template, |configs| {
 			configs
-				.reduce(
-					|best, config| {
-						if config.num_samples() > best.num_samples() { config } else { best }
-					},
-				)
+				.reduce(|best, config| {
+					println!("display config {:?}", config.num_samples());
+					if config.num_samples() > best.num_samples() { config } else { best }
+				})
 				.unwrap()
 		})
 		.unwrap();
