@@ -1,7 +1,7 @@
 local function build_hand(size, color, rotation)
 	local list = renderlist.solid(table.merge(size, {x = size.w / -2, y = -size.h, h = size.h + size.w / 2}))
 	local rect = list[1]
-	rect.c = color;
+	--rect.c = color;
 	list[1] = rect ^ rotation
 	return list
 end
