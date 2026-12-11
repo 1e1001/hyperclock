@@ -21,6 +21,9 @@ return function()
 	local min = time % 60
 	local hour = time / 60
 
+	local tz = (os.date("*t", system.sec).hour - math.floor(hour)) % 24
+	hour = (hour + tz) % 24
+
 	sec_angle = sec * math.tau / 60
 	min_angle = min * math.tau / 60
 	hour_angle = hour * math.tau / 12
