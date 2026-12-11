@@ -14,22 +14,22 @@ local function build_tick(offset, size, rotation)
 	return list
 end
 
-local sec_angle = 0
-local min_angle = 0
-local hour_angle = 0
-
 return function()
-	local time = os.date("*t", system.sec)
+	local time = (system.sec % 86400) + system.subsec
+	local sec = time % 60
+	time = time / 60
+	local min = time % 60
+	local hour = time / 60
 
-	if time.sec == 0 and sec_angle > 1 then sec_angle = sec_angle - math.tau end
-	if time.min == 0 and min_angle > 1 then min_angle = min_angle - math.tau end
-	if time.hour == 0 and hour_angle > 1 then hour_angle = hour_angle - math.tau end
-	sec_angle = math.lerp(time.sec * math.tau / 60, sec_angle, math.exp(-5 * system.deltatime))
-	min_angle = math.lerp(time.min * math.tau / 60, min_angle, math.exp(-5 * system.deltatime))
-	hour_angle = math.lerp(time.hour * math.tau / 12, hour_angle, math.exp(-5 * system.deltatime))
-	local list = build_hand({ w = 10, h = 300 }, 0x7FFF0000, sec_angle) + build_hand({ w = 15, h = 250 }, 0x7F00FF00, min_angle) + build_hand({ w = 20, h = 200 }, 0x7F0000FF, hour_angle)
+	sec_angle = sec * math.tau / 60
+	min_angle = min * math.tau / 60
+	hour_angle = hour * math.tau / 12
+	local list = build_hand({ w = 20, h = 200 }, 0xFF0000FF, hour_angle) + build_hand({ w = 10, h = 250 }, 0xFF00FF00, min_angle) + build_hand({ w = 5, h = 300 }, 0xFFFF0000, sec_angle)
+	for i = 1, 60 do
+		list = list + build_tick(320, { w = 5, h = 10 }, i * math.tau / 60)
+	end
 	for i = 1, 12 do
-		list = list + build_tick(320, { w = 10, h = 10 + i * 5 }, i * math.tau / 12)
+		list = list + build_tick(320, { w = 15, h = 10 + i * 5 }, i * math.tau / 12)
 	end
 
 	local screen = system:size()

@@ -16,10 +16,11 @@ struct System {
 
 impl System {
 	fn new() -> Self {
+		let next_second = Instant::now() + Duration::from_secs(1);
 		Self {
-			next_second: Instant::now() + Duration::from_secs(1),
+			next_second,
 			running_frames: 0,
-			prev_start: Instant::now(),
+			prev_start: next_second,
 			scaled_dt: Duration::ZERO,
 			screen: (1280, 800),
 			now_sec: 0,

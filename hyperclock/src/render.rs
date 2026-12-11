@@ -76,7 +76,6 @@ extern "system" fn on_debug_message(
 	});
 	println!("GL[s={source} t={type} l={severity} i={id}] {message}");
 }
-// reimplement in lua? just some way around the inconvenience of copying data
 pub struct RenderRect {
 	data: [Vertex; 4],
 }
@@ -224,6 +223,7 @@ impl mlua::FromLua for RenderRect {
 }
 
 pub struct RenderList {
+	// replace with raw vertexdata (newindex = merge) and allow mutating transformation on renderlists (via methods)
 	data: Vec<[Vertex; 4]>,
 	//tokens: HashSet<ImageToken>,
 }
