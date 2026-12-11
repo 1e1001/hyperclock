@@ -14,6 +14,8 @@ local function build_tick(offset, size, rotation)
 	return list
 end
 
+local toggle = false
+
 return function()
 	local time = (system.sec % 86400) + system.subsec
 	local sec = time % 60
@@ -40,6 +42,10 @@ return function()
 	for i = 1, #list do
 		local rect = list[i]
 		list[i] = rect + offset
+	end
+	toggle = not toggle
+	if toggle then
+		list = list + renderlist.solid { x = 0, y = 0, w = 10, h = 10 }
 	end
 	return list
 end
