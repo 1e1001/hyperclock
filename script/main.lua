@@ -46,6 +46,10 @@ return function()
 	toggle = not toggle
 	local toggle_y = 0
 	if toggle then toggle_y = 10 end
-	list = list + renderlist.solid { x = 0, y = toggle_y, w = 20, h = 10 }
+	local reference_rect = renderlist.solid { x = 10, y = 0, w = 10, h = 20 }
+	local reference_rect_rect = reference_rect[1]
+	reference_rect_rect.c = 0xFFBCBCBC
+	reference_rect[1] = reference_rect_rect
+	list = list + renderlist.solid { x = 0, y = toggle_y, w = 10, h = 10 } + reference_rect
 	return list
 end
