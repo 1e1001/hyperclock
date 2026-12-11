@@ -44,8 +44,8 @@ return function()
 		list[i] = rect + offset
 	end
 	toggle = not toggle
-	if toggle then
-		list = list + renderlist.solid { x = 0, y = 0, w = 10, h = 10 }
-	end
+	local toggle_y = 0
+	if toggle then toggle_y = 10 end
+	list = list + renderlist.solid { x = 0, y = toggle_y, w = 20, h = 10 }
 	return list
 end
